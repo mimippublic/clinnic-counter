@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="門診計數器">
+<meta name="theme-color" content="#F4F7F7">
+<title>門診項目計數器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #F4F7F7;
+    --panel: #FFFFFF;
+    --ink: #16323F;
+    --ink-soft: #5B7480;
+    --line: #DCE6E6;
+    --mint: #2E9C8F;
+    --mint-deep: #1F7A70;
+    --amber: #E8964F;
+    --red: #D14B4B;
+    --red-bg: #FBEAEA;
+    --shadow: 0 1px 2px rgba(22,50,63,0.06), 0 4px 16px rgba(22,50,63,0.05);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Noto Sans TC', sans-serif;
+    padding:28px 20px 80px;
+  }
+  .wrap{max-width:960px; margin:0 auto;}
+
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-bottom:22px;
+    border-bottom:2px solid var(--line);
+    padding-bottom:16px;
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:24px;
+    font-weight:700;
+    margin:0 0 4px;
+    letter-spacing:-0.01em;
+  }
+  .subtitle{
+    color:var(--ink-soft);
+    font-size:13px;
+    margin:0;
+  }
+  .date-badge{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    color:var(--mint-deep);
+    background:#E6F4F2;
+    border:1px solid #C6E6E1;
+    padding:6px 12px;
+    border-radius:20px;
+    font-weight:600;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(210px, 1fr));
+    gap:14px;
+  }
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-left:5px solid var(--line);
+    border-radius:14px;
+    box-shadow:var(--shadow);
+    padding:16px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    position:relative;
+  }
+  .cat-pill{
+    display:inline-block;
+    font-size:10.5px;
+    font-weight:700;
+    padding:2px 8px;
+    border-radius:10px;
+    letter-spacing:0.01em;
+    width:fit-content;
+  }
+  .card-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+  }
+  .item-name{
+    font-weight:700;
+    font-size:15px;
+    line-height:1.3;
+    padding-right:8px;
+    margin-bottom:5px;
+    word-break:break-word;
+  }
+  .remove-item{
+    background:none;
+    border:none;
+    color:var(--ink-soft);
+    opacity:0.35;
+    cursor:pointer;
+    font-size:16px;
+    line-height:1;
+    padding:2px 4px;
+    border-radius:6px;
+    flex-shrink:0;
+  }
+  .remove-item:hover{opacity:1; color:var(--red); background:var(--red-bg);}
+
+  .count-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .count{
+    font-family:'JetBrains Mono', monospace;
+    font-size:34px;
+    font-weight:700;
+    color:var(--mint-deep);
+    transition:transform 0.15s ease;
+    min-width:52px;
+  }
+  .count.bump{ transform:scale(1.22); }
+
+  .plus-btn{
+    background:var(--mint);
+    color:#fff;
+    border:none;
+    border-radius:10px;
+    width:56px;
+    height:44px;
+    font-size:20px;
+    font-weight:700;
+    cursor:pointer;
+    box-shadow:0 2px 6px rgba(46,156,143,0.35);
+    transition:background 0.12s, transform 0.08s;
+    flex-shrink:0;
+  }
+  .plus-btn:hover{background:var(--mint-deep);}
+  .plus-btn:active{transform:scale(0.93);}
+
+  .log-toggle{
+    background:none;
+    border:none;
+    color:var(--ink-soft);
+    font-size:11.5px;
+    cursor:pointer;
+    text-align:left;
+    padding:0;
+    font-family:'JetBrains Mono', monospace;
+  }
+  .log-toggle:hover{color:var(--mint-deep);}
+
+  .log-list{
+    display:none;
+    flex-direction:column;
+    gap:4px;
+    max-height:140px;
+    overflow-y:auto;
+    border-top:1px dashed var(--line);
+    padding-top:8px;
+    margin-top:2px;
+  }
+  .log-list.open{display:flex;}
+  .log-entry{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    background:#F5F8F8;
+    border-radius:6px;
+    padding:3px 7px;
+  }
+  .log-entry button{
+    background:none;
+    border:none;
+    color:var(--red);
+    opacity:0.5;
+    cursor:pointer;
+    font-size:12px;
+    padding:0 2px;
+  }
+  .log-entry button:hover{opacity:1;}
+  .log-empty{
+    font-size:11.5px;
+    color:#A9BAC0;
+    font-style:italic;
+  }
+
+  .month-nav{
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .month-nav select{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    font-weight:600;
+    color:var(--mint-deep);
+    background:#E6F4F2;
+    border:1px solid #C6E6E1;
+    padding:6px 10px;
+    border-radius:20px;
+    cursor:pointer;
+    outline:none;
+  }
+  .history-banner{
+    display:none;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    background:#FCEEE2;
+    border:1px solid #F3D3AC;
+    color:#8A5A22;
+    font-size:12.5px;
+    padding:10px 14px;
+    border-radius:10px;
+    margin-bottom:16px;
+  }
+  .history-banner.show{display:flex;}
+  .history-banner button{
+    background:#8A5A22;
+    color:#fff;
+    border:none;
+    border-radius:8px;
+    padding:6px 12px;
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+    flex-shrink:0;
+    font-family:'Noto Sans TC', sans-serif;
+  }
+  .plus-btn:disabled{
+    background:#C7D2D2;
+    box-shadow:none;
+    cursor:not-allowed;
+  }
+  .reset-btn:disabled{
+    opacity:0.4;
+    cursor:not-allowed;
+  }
+  .reset-btn:disabled:hover{background:var(--red-bg); color:var(--red);}
+
+  .legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+    margin-bottom:16px;
+  }
+  .legend-item{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:12px;
+    color:var(--ink-soft);
+  }
+  .legend-dot{
+    width:10px;
+    height:10px;
+    border-radius:50%;
+    flex-shrink:0;
+  }
+
+  .add-card select{
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:7px 8px;
+    font-size:13px;
+    font-family:'Noto Sans TC', sans-serif;
+    outline:none;
+    background:#fff;
+    color:var(--ink);
+  }
+  .add-card select:focus{border-color:var(--mint);}
+
+  .add-card{
+    border:1.5px dashed var(--line);
+    background:transparent;
+    box-shadow:none;
+    align-items:stretch;
+    justify-content:center;
+    gap:8px;
+  }
+  .add-card input{
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:8px 10px;
+    font-size:14px;
+    font-family:'Noto Sans TC', sans-serif;
+    outline:none;
+  }
+  .add-card input:focus{border-color:var(--mint);}
+  .add-card button{
+    background:var(--ink);
+    color:#fff;
+    border:none;
+    border-radius:8px;
+    padding:9px;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .add-card button:hover{background:var(--mint-deep);}
+
+  footer{
+    max-width:960px;
+    margin:26px auto 0;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .total-info{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    color:var(--ink-soft);
+  }
+  .reset-btn{
+    background:var(--red-bg);
+    color:var(--red);
+    border:1px solid #F0CFCF;
+    border-radius:9px;
+    padding:9px 16px;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+    font-family:'Noto Sans TC', sans-serif;
+  }
+  .reset-btn:hover{background:var(--red); color:#fff;}
+
+  .status{
+    font-size:11px;
+    color:#A9BAC0;
+    text-align:center;
+    margin-top:18px;
+    font-family:'JetBrains Mono', monospace;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>門診項目計數器</h1>
+      <p class="subtitle">點擊「+1」記錄項目與日期時間・每月自動歸零計數・可切換查看歷史月份</p>
+    </div>
+    <div class="month-nav">
+      <select id="monthSelect"></select>
+    </div>
+  </header>
+
+  <div class="history-banner" id="historyBanner">
+    <span id="historyBannerText">正在查看歷史月份（唯讀，無法新增計數）</span>
+    <button id="backToCurrentBtn">回到本月</button>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    <div class="total-info" id="totalInfo">今日總計：0</div>
+    <button class="reset-btn" id="resetBtn">重設本月計數</button>
+  </footer>
+
+  <div class="status" id="status">載入中…</div>
+</div>
+
+<script>
+const CATEGORIES = {
+  vaccine:  { label: '疫苗衛教',   color: '#8B5FBF', bg: '#F1EAF8' },
+  imaging:  { label: '檢查/影像',  color: '#3D7EA6', bg: '#E8F1F7' },
+  gh:       { label: '生長激素',   color: '#2E9C8F', bg: '#E6F4F2' },
+  hormone:  { label: '賀爾蒙針劑', color: '#E8964F', bg: '#FCEEE2' },
+  other:    { label: '其他',       color: '#7C8B92', bg: '#EEF1F2' }
+};
+
+const DEFAULT_ITEMS = [
+  { name: "VIS",         category: "imaging" },
+  { name: "Inbody",      category: "imaging" },
+  { name: "Bone age",    category: "imaging" },
+  { name: "Echo",        category: "imaging" },
+  { name: "Leuplin 3M",  category: "hormone" },
+  { name: "Sogroya",     category: "gh" },
+  { name: "Saizen",      category: "gh" },
+  { name: "Ngenla",      category: "gh" }
+];
+const STORAGE_KEY = "clinic-counter-state-v1";
+
+function todayStr(){
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+
+function monthStr(dateStr){
+  // dateStr like '2026-07-07' -> '2026-07'
+  return dateStr.slice(0,7);
+}
+
+function currentMonthStr(){
+  return todayStr().slice(0,7);
+}
+
+function formatDateDisplay(dateStr){
+  // '2026-07-07' -> '2026/7/7'
+  const [y,m,d] = dateStr.split('-');
+  return `${y}/${parseInt(m,10)}/${parseInt(d,10)}`;
+}
+
+function slugify(name, existingIds){
+  let base = name.trim().toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g,'-').replace(/(^-|-$)/g,'');
+  if(!base) base = 'item';
+  let id = base;
+  let i = 1;
+  while(existingIds.includes(id)){
+    id = `${base}-${i++}`;
+  }
+  return id;
+}
+
+let state = {
+  items: DEFAULT_ITEMS.map((it,i)=>({id: `item-${i}`, name: it.name, category: it.category})),
+  logs: {} // itemId -> [ {date: 'YYYY-MM-DD', time: 'HH:MM:SS'} ]
+};
+
+let openLogs = {}; // itemId -> bool, transient UI state
+let viewingMonth = currentMonthStr(); // which month is currently being displayed
+
+function getAllMonths(){
+  const months = new Set([currentMonthStr()]);
+  Object.values(state.logs).forEach(entries => {
+    (entries || []).forEach(l => months.add(monthStr(l.date)));
+  });
+  return Array.from(months).sort().reverse(); // newest first
+}
+
+function formatMonthLabel(m){
+  const [y, mo] = m.split('-');
+  const label = `${y}年${parseInt(mo,10)}月`;
+  return m === currentMonthStr() ? `${label}（本月）` : label;
+}
+
+async function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(parsed && Array.isArray(parsed.items)){
+        state = parsed;
+      }
+    }
+    // migrate: assign a category to any item saved before category support existed
+    state.items.forEach(item => {
+      if(item.name === 'VIS' && item.category === 'vaccine'){
+        item.category = 'imaging'; // VIS = 視力篩檢 (vision screening), not vaccine info
+      }
+      if(!item.category || !CATEGORIES[item.category]){
+        const fallback = DEFAULT_ITEMS.find(d => d.name === item.name);
+        item.category = fallback ? fallback.category : 'other';
+      }
+    });
+    setStatus('已載入（本機儲存）');
+  }catch(e){
+    setStatus('尚無先前資料，使用預設項目');
+  }
+}
+
+async function saveState(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    setStatus('已儲存於本機 ・ ' + new Date().toLocaleTimeString('zh-TW', {hour12:false}));
+  }catch(e){
+    setStatus('儲存失敗，請重試');
+  }
+}
+
+function setStatus(msg){
+  document.getElementById('status').textContent = msg;
+}
+
+function monthLogs(itemId){
+  const all = state.logs[itemId] || [];
+  return all.filter(l => monthStr(l.date) === viewingMonth);
+}
+
+function render(){
+  const isCurrentMonth = viewingMonth === currentMonthStr();
+
+  // populate month selector
+  const monthSelect = document.getElementById('monthSelect');
+  const months = getAllMonths();
+  monthSelect.innerHTML = '';
+  months.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m;
+    opt.textContent = formatMonthLabel(m);
+    if(m === viewingMonth) opt.selected = true;
+    monthSelect.appendChild(opt);
+  });
+  monthSelect.onchange = () => {
+    viewingMonth = monthSelect.value;
+    render();
+  };
+
+  // history banner
+  const banner = document.getElementById('historyBanner');
+  banner.className = 'history-banner' + (isCurrentMonth ? '' : ' show');
+
+  const legend = document.getElementById('legend');
+  legend.innerHTML = '';
+  Object.values(CATEGORIES).forEach(cat => {
+    const li = document.createElement('div');
+    li.className = 'legend-item';
+    const dot = document.createElement('span');
+    dot.className = 'legend-dot';
+    dot.style.background = cat.color;
+    li.appendChild(dot);
+    li.appendChild(document.createTextNode(cat.label));
+    legend.appendChild(li);
+  });
+
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  let total = 0;
+
+  state.items.forEach(item => {
+    const logs = monthLogs(item.id);
+    total += logs.length;
+    const cat = CATEGORIES[item.category] || CATEGORIES.other;
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.borderLeftColor = cat.color;
+
+    const top = document.createElement('div');
+    top.className = 'card-top';
+    const nameWrap = document.createElement('div');
+    const nameEl = document.createElement('div');
+    nameEl.className = 'item-name';
+    nameEl.textContent = item.name;
+    const pill = document.createElement('div');
+    pill.className = 'cat-pill';
+    pill.style.color = cat.color;
+    pill.style.background = cat.bg;
+    pill.textContent = cat.label;
+    nameWrap.appendChild(nameEl);
+    nameWrap.appendChild(pill);
+    const removeBtn = document.createElement('button');
+    removeBtn.className = 'remove-item';
+    removeBtn.textContent = '✕';
+    removeBtn.title = '刪除此項目';
+    removeBtn.onclick = () => removeItem(item.id);
+    top.appendChild(nameWrap);
+    top.appendChild(removeBtn);
+
+    const countRow = document.createElement('div');
+    countRow.className = 'count-row';
+    const countEl = document.createElement('div');
+    countEl.className = 'count';
+    countEl.id = `count-${item.id}`;
+    countEl.textContent = logs.length;
+    const plusBtn = document.createElement('button');
+    plusBtn.className = 'plus-btn';
+    plusBtn.textContent = '+1';
+    plusBtn.disabled = !isCurrentMonth;
+    plusBtn.title = isCurrentMonth ? '' : '僅能在本月新增計數';
+    plusBtn.onclick = () => increment(item.id);
+    countRow.appendChild(countEl);
+    countRow.appendChild(plusBtn);
+
+    const logToggle = document.createElement('button');
+    logToggle.className = 'log-toggle';
+    const recordLabel = isCurrentMonth ? '本月紀錄' : '該月紀錄';
+    logToggle.textContent = (openLogs[item.id] ? '▾ ' : '▸ ') + `${recordLabel} (${logs.length})`;
+    logToggle.onclick = () => {
+      openLogs[item.id] = !openLogs[item.id];
+      render();
+    };
+
+    const logList = document.createElement('div');
+    logList.className = 'log-list' + (openLogs[item.id] ? ' open' : '');
+    if(logs.length === 0){
+      const empty = document.createElement('div');
+      empty.className = 'log-empty';
+      empty.textContent = '尚無紀錄';
+      logList.appendChild(empty);
+    } else {
+      logs.slice().reverse().forEach((log) => {
+        const realIndex = (state.logs[item.id] || []).indexOf(log);
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        const timeSpan = document.createElement('span');
+        timeSpan.textContent = `${formatDateDisplay(log.date)}  ${log.time}`;
+        const delBtn = document.createElement('button');
+        delBtn.textContent = '刪除';
+        delBtn.onclick = () => deleteLog(item.id, realIndex);
+        entry.appendChild(timeSpan);
+        entry.appendChild(delBtn);
+        logList.appendChild(entry);
+      });
+    }
+
+    card.appendChild(top);
+    card.appendChild(countRow);
+    card.appendChild(logToggle);
+    card.appendChild(logList);
+    grid.appendChild(card);
+  });
+
+  // add-item card (only meaningful when viewing the current month)
+  if(isCurrentMonth){
+    const addCard = document.createElement('div');
+    addCard.className = 'card add-card';
+    const input = document.createElement('input');
+    input.placeholder = '新增項目名稱…';
+    input.id = 'newItemInput';
+    input.onkeydown = (e) => { if(e.key === 'Enter') addItem(); };
+    const select = document.createElement('select');
+    select.id = 'newItemCategory';
+    Object.entries(CATEGORIES).forEach(([key, cat]) => {
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = cat.label;
+      select.appendChild(opt);
+    });
+    const addBtn = document.createElement('button');
+    addBtn.textContent = '＋ 新增項目';
+    addBtn.onclick = addItem;
+    addCard.appendChild(input);
+    addCard.appendChild(select);
+    addCard.appendChild(addBtn);
+    grid.appendChild(addCard);
+  }
+
+  const totalLabel = isCurrentMonth ? '本月總計' : `${formatMonthLabel(viewingMonth).replace('（本月）','')}總計`;
+  document.getElementById('totalInfo').textContent = `${totalLabel}：${total}`;
+
+  const resetBtn = document.getElementById('resetBtn');
+  resetBtn.disabled = !isCurrentMonth;
+}
+
+function increment(itemId){
+  if(viewingMonth !== currentMonthStr()) return; // safety: only log against the current month
+  if(!state.logs[itemId]) state.logs[itemId] = [];
+  const now = new Date();
+  state.logs[itemId].push({
+    date: todayStr(),
+    time: now.toLocaleTimeString('zh-TW', {hour12:false})
+  });
+  render();
+  const countEl = document.getElementById(`count-${itemId}`);
+  if(countEl){
+    countEl.classList.add('bump');
+    setTimeout(()=>countEl.classList.remove('bump'), 150);
+  }
+  saveState();
+}
+
+function deleteLog(itemId, index){
+  if(!state.logs[itemId]) return;
+  state.logs[itemId].splice(index, 1);
+  render();
+  saveState();
+}
+
+function addItem(){
+  const input = document.getElementById('newItemInput');
+  const categorySelect = document.getElementById('newItemCategory');
+  const name = input.value.trim();
+  if(!name) return;
+  const category = categorySelect && CATEGORIES[categorySelect.value] ? categorySelect.value : 'other';
+  const id = slugify(name, state.items.map(i=>i.id));
+  state.items.push({id, name, category});
+  render();
+  saveState();
+}
+
+function removeItem(itemId){
+  if(!confirm('確定要刪除此項目？（歷史紀錄也會一併刪除）')) return;
+  state.items = state.items.filter(i => i.id !== itemId);
+  delete state.logs[itemId];
+  render();
+  saveState();
+}
+
+document.getElementById('backToCurrentBtn').onclick = () => {
+  viewingMonth = currentMonthStr();
+  render();
+};
+
+document.getElementById('resetBtn').onclick = () => {
+  if(viewingMonth !== currentMonthStr()) return; // safety: reset only ever affects current month
+  if(!confirm('確定要清除本月所有計數紀錄嗎？（歷史月份紀錄不受影響）')) return;
+  const curMonth = currentMonthStr();
+  Object.keys(state.logs).forEach(id => {
+    state.logs[id] = (state.logs[id] || []).filter(l => monthStr(l.date) !== curMonth);
+  });
+  render();
+  saveState();
+};
+
+(async function init(){
+  await loadState();
+  render();
+})();
+</script>
+</body>
+</html>
